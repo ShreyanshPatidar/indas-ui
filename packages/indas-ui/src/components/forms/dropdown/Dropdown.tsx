@@ -851,6 +851,10 @@ export function Dropdown({
           contentClassName={contentClassName}
         />
       )}
+
+      {typeof error === 'string' && error && (
+        <p className="mt-1 text-sm text-[rgb(var(--color-danger))]">{error}</p>
+      )}
     </div>
   )
 }
