@@ -15,7 +15,7 @@ import { cn, getLocalDateString } from '@/lib/utils'
 import { Button } from '@/components/ui'
 import { Input } from '@/components/ui'
 import { Dropdown } from '@/components/forms/dropdown'
-import { MONTHS, WEEKDAYS, PERIOD_OPTIONS, TIME_OPTIONS, getDaysInMonth, getFirstDayOfMonth } from './shared-utils'
+import { MONTHS, WEEKDAYS, PERIOD_OPTIONS, TIME_OPTIONS, getDaysInMonth, getFirstDayOfMonth, parseDate } from './shared-utils'
 
 export interface DateRange {
   from?: Date
@@ -27,6 +27,7 @@ export interface DatePickerProps {
   id?: string
   /** Accessible name for the input when no visible label is rendered. */
   'aria-label'?: string
+  /** A Date, or text such as "2026-12-31", in single mode; a DateRange in range mode. Empty stays empty. */
   value?: Date | DateRange | string
   onChange?: (date: Date | DateRange | string | undefined) => void
   mode?: 'single' | 'range'
@@ -64,7 +65,7 @@ const shortDate = (date: Date) => date.toLocaleDateString('en-IN', { day: 'numer
 export function DatePicker({
   id,
   'aria-label': ariaLabel,
-  value,
+  value: valueProp,
   onChange,
   mode = 'single',
   placeholder = 'Select date...',
@@ -83,11 +84,16 @@ export function DatePicker({
   presets
 }: DatePickerProps) {
   const [isOpen, setIsOpen] = React.useState(false)
+  // Text is read once here, so everything below works with a Date or a DateRange.
+  const value = React.useMemo<Date | DateRange | undefined>(
+    () => (typeof valueProp === 'string' ? parseDate(valueProp) ?? undefined : valueProp),
+    [valueProp]
+  )
   // Months are kept on the 1st: from the 31st, "next month" through setMonth is 31 Nov, which rolls
   // over to December and skips November.
   const [currentMonth, setCurrentMonth] = React.useState(() => {
     const from = mode === 'range' && value && typeof value === 'object' && 'from' in value ? (value as DateRange).from : undefined
-    return addMonths(from ?? new Date(), 0)
+    return addMonths(from ?? (value instanceof Date ? value : new Date()), 0)
   })
   const [secondMonth, setSecondMonth] = React.useState(() => addMonths(currentMonth, 1))
   const [selectedRange, setSelectedRange] = React.useState<DateRange>(() => {
@@ -110,6 +116,13 @@ export function DatePicker({
       })
     }
   }, [value, mode])
+
+  // The calendar opens on the month of the date it holds.
+  const singleTime = value instanceof Date ? value.getTime() : undefined
+  React.useEffect(() => {
+    if (singleTime !== undefined) setCurrentMonth(addMonths(new Date(singleTime), 0))
+  }, [singleTime])
+
   const [tempTime, setTempTime] = React.useState({ hours: 12, minutes: 0 })
   const [fromTime, setFromTime] = React.useState({ hours: 9, minutes: 0, period: 'AM' as 'AM' | 'PM' })
   const [toTime, setToTime] = React.useState({ hours: 6, minutes: 0, period: 'PM' as 'AM' | 'PM' })
@@ -139,17 +152,6 @@ export function DatePicker({
     // Users can destructure and convert if needed
     return range
   }
-
-
-  // Auto-select today's date for single mode on mount
-  React.useEffect(() => {
-    if (mode === 'single' && !value && onChange) {
-      const now = new Date()
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0)
-      onChange(today)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]) // Run when mode changes
 
   // Scroll to current year when month/year scroller opens
   React.useEffect(() => {
@@ -218,43 +220,6 @@ export function DatePicker({
     return placeholder
   }
 
-  // Parse date from string input (supports multiple formats)
-  const parseDate = (str: string): Date | null => {
-    if (!str) return null
-
-    // Try parsing common date formats
-    // Format 1: "DD MMM, YYYY" (e.g., "1 Oct, 2025")
-    const format1 = /(\d{1,2})\s+([a-zA-Z]{3}),?\s+(\d{4})/
-    const match1 = str.match(format1)
-    if (match1) {
-      const day = parseInt(match1[1])
-      const monthStr = match1[2]
-      const year = parseInt(match1[3])
-      const monthIndex = MONTHS.findIndex(m => m.toLowerCase().startsWith(monthStr.toLowerCase()))
-      if (monthIndex !== -1) {
-        return new Date(year, monthIndex, day, 0, 0, 0, 0)
-      }
-    }
-
-    // Format 2: "DD/MM/YYYY" or "DD-MM-YYYY"
-    const format2 = /(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/
-    const match2 = str.match(format2)
-    if (match2) {
-      const day = parseInt(match2[1])
-      const month = parseInt(match2[2]) - 1 // 0-indexed
-      const year = parseInt(match2[3])
-      return new Date(year, month, day, 0, 0, 0, 0)
-    }
-
-    // Format 3: ISO format or native Date parsing
-    const date = new Date(str)
-    if (!isNaN(date.getTime())) {
-      return date
-    }
-
-    return null
-  }
-
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value
     setInputValue(newValue)
@@ -287,7 +252,12 @@ export function DatePicker({
 
   const handleInputBlur = () => {
     const newValue = inputValue.trim()
-    if (!newValue) return
+    if (!newValue) {
+      // An emptied field means no date; leaving the old one in place would save a date nobody sees.
+      if (mode === 'single' && value) onChange?.(undefined)
+      else if (mode === 'range' && formatDisplayValue()) onChange?.({ from: undefined, to: undefined })
+      return
+    }
 
     if (mode === 'single') {
       const parsedDate = parseDate(newValue)
