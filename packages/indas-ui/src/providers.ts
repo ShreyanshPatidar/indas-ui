@@ -1,5 +1,7 @@
 // Providers entry: `import { ThemeProvider } from 'indas-ui/providers'`
 export { ThemeProvider, ThemeScript, ThemeContext } from './contexts/ThemeContext'
+export { useTheme } from './hooks/useTheme'
+export type { Theme, ThemeContextValue } from './lib/theme/types'
 export { GlobalAlertProvider, useGlobalAlert, useQuickAlert } from './contexts/GlobalAlertContext'
 export { AppConfigProvider, useAppConfig } from './contexts/AppConfigContext'
 export { LanguageProvider, useLanguage } from './contexts/LanguageContext'

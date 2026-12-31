@@ -1,7 +1,7 @@
 'use client'
 
-import React, { createContext, useEffect } from 'react'
-import type { ThemeContextValue, ThemeProviderProps, Theme } from '@/lib/theme/types'
+import React, { createContext } from 'react'
+import type { ThemeContextValue, ThemeProviderProps } from '@/lib/theme/types'
 import { useThemeState } from '@/hooks/useTheme'
 import { THEME_CONFIG } from '@/lib/theme/types'
 
@@ -31,30 +31,9 @@ export function ThemeProvider({
 }: ThemeProviderProps) {
   const themeState = useThemeState(defaultTheme, storageKey, enableSystem)
 
-  // Prevent hydration mismatch by not rendering until theme is initialized
-  const [isMounted, setIsMounted] = React.useState(false)
-
-  useEffect(() => {
-    setIsMounted(true)
-  }, [])
-
-  // Provide a stable context value to prevent unnecessary re-renders
-  const contextValue = React.useMemo(() => themeState, [themeState])
-
-  if (!isMounted) {
-    // Return a div with the default theme class to prevent flash
-    return (
-      <div className={`theme-${defaultTheme.variant} ${defaultTheme.mode}`}>
-        {children}
-      </div>
-    )
-  }
-
-  return (
-    <ThemeContext.Provider value={contextValue}>
-      {children}
-    </ThemeContext.Provider>
-  )
+  // The context is there from the first render, so useTheme() works in it, and the children mount
+  // once. The first paint takes its theme from the class on <html>: write it there or use ThemeScript.
+  return <ThemeContext.Provider value={themeState}>{children}</ThemeContext.Provider>
 }
 
 /**
@@ -82,57 +61,24 @@ export function ThemeScript({
   defaultTheme?: string
   defaultMode?: string
 }) {
+  // JSON.stringify quotes the values; "<" is escaped so none can close the script tag.
+  const literal = (value: string) => JSON.stringify(value).replace(/</g, '\\u003c')
   const script = `
     (function() {
+      var variant = ${literal(defaultTheme)}, mode = ${literal(defaultMode)};
+      // The theme the reader saved, so the page does not flash the default first
       try {
-        // Get saved theme or use default - no system detection
-        var savedTheme;
-        try {
-          savedTheme = JSON.parse(localStorage.getItem('${storageKey}'));
-        } catch (e) {
-          savedTheme = null;
+        var saved = JSON.parse(localStorage.getItem(${literal(storageKey)}));
+        if (saved && saved.variant && (saved.mode === 'light' || saved.mode === 'dark')) {
+          variant = saved.variant;
+          mode = saved.mode;
         }
-
-        // Force light theme with default variant - this is hardcoded
-        var mode = 'light';
-        var variant = 'default';
-
-        // Always use default light theme, no exceptions
-
-        // Remove any existing theme classes
-        var html = document.documentElement;
-        var classList = html.classList;
-        var classesToRemove = [];
-        for (var i = 0; i < classList.length; i++) {
-          var className = classList[i];
-          if (className.startsWith('theme-') || className === 'light' || className === 'dark') {
-            classesToRemove.push(className);
-          }
-        }
-        classesToRemove.forEach(function(className) {
-          html.classList.remove(className);
-        });
-
-        // Add new theme classes
-        html.classList.add('theme-' + variant, mode);
-
-        // CSS variables are handled by CSS classes, no need to set them here
-      } catch (e) {
-        // Fallback: ensure we have default classes
-        var html = document.documentElement;
-        var classList = html.classList;
-        var classesToRemove = [];
-        for (var i = 0; i < classList.length; i++) {
-          var className = classList[i];
-          if (className.startsWith('theme-') || className === 'light' || className === 'dark') {
-            classesToRemove.push(className);
-          }
-        }
-        classesToRemove.forEach(function(className) {
-          html.classList.remove(className);
-        });
-        html.classList.add('theme-${defaultTheme}', '${defaultMode}');
-      }
+      } catch (e) {}
+      var html = document.documentElement;
+      Array.from(html.classList).forEach(function(name) {
+        if (name.startsWith('theme-') || name === 'light' || name === 'dark') html.classList.remove(name);
+      });
+      html.classList.add('theme-' + variant, mode);
     })()
   `
 

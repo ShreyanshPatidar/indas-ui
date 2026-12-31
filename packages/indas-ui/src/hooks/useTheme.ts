@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, useEffect, useState, useCallback } from 'react'
+import { useContext, useEffect, useMemo, useState, useCallback } from 'react'
 import type {
   Theme,
   ThemeVariant,
@@ -47,10 +47,14 @@ export function useTheme(): ThemeContextValue {
  * Most components should use useTheme() instead
  */
 export function useThemeState(
-  defaultTheme: Theme = DEFAULT_THEME,
+  defaultThemeProp: Theme = DEFAULT_THEME,
   storageKey: string = THEME_CONFIG.storageKey,
   enableSystem: boolean = true
-) {
+): ThemeContextValue {
+  // Compared by content: `defaultTheme={{ ... }}` written inline is a new object every render, and
+  // re-initialising for each one re-rendered forever.
+  const defaultThemeKey = JSON.stringify(defaultThemeProp)
+  const defaultTheme = useMemo<Theme>(() => JSON.parse(defaultThemeKey), [defaultThemeKey])
   const [theme, setThemeState] = useState<Theme>(defaultTheme)
   const [customTheme, setCustomThemeState] = useState<CustomTheme | null>(null)
   const [isSystemPreference, setIsSystemPreference] = useState(false)
@@ -227,7 +231,7 @@ export function useThemeState(
     }
   }, [theme, setTheme, storageKey, storage])
 
-  return {
+  return useMemo(() => ({
     theme,
     setTheme,
     setVariant,
@@ -243,7 +247,7 @@ export function useThemeState(
     isSystemPreference,
     availableThemes: [...THEME_CONFIG.variants],
     currentThemeClass: getThemeClassName(theme),
-  }
+  }), [theme, setTheme, setVariant, setMode, toggleMode, setFontFamily, setFontSize, setFontScale, customTheme, setCustomTheme, removeCustomThemeCallback, isSystemPreference])
 }
 
 /**
