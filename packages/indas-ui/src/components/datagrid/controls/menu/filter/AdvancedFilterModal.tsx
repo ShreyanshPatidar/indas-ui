@@ -40,6 +40,7 @@ import { Label } from '@/components/ui'
 import { Dropdown } from '@/components/forms/dropdown'
 import { Separator } from '@/components/ui'
 import { DatePicker, DateRange } from '@/components/forms/date-picker/DatePicker'
+import { isDateText } from '../../../utils/date-conditions'
 import { Footer } from '@/components/layout/footer'
 import { useLanguage } from '@/contexts/LanguageContext'
 
@@ -178,7 +179,7 @@ export function AdvancedFilterModal<TData>({
           const firstValue = sampleValues[0]
           if (typeof firstValue === 'boolean') type = 'boolean'
           else if (typeof firstValue === 'number') type = 'number'
-          else if (firstValue instanceof Date || (typeof firstValue === 'string' && !isNaN(Date.parse(firstValue)))) type = 'date'
+          else if (firstValue instanceof Date || (typeof firstValue === 'string' && isDateText(firstValue))) type = 'date'
         }
 
         const uniqueValues = [...new Set(sampleValues.map(val => String(val)))].sort()
@@ -234,7 +235,7 @@ export function AdvancedFilterModal<TData>({
     setFilters([...filters, {
       id: Date.now().toString(),
       column: filterableColumns[0]?.key || '',
-      operator: 'contains',
+      operator: getOperators(filterableColumns[0]?.type)[0].value,
       value: '',
       type: filterableColumns[0]?.type || 'string',
     }])
@@ -480,7 +481,7 @@ function FiltersTab({
                     setFilters([...filters, {
                       id: Date.now().toString(),
                       column: col.key,
-                      operator: col.type === 'string' ? 'contains' : 'equals',
+                      operator: getOperators(col.type)[0].value,
                       value: '',
                       type: col.type,
                     }])
@@ -605,7 +606,7 @@ function FiltersTab({
                     onValueChange={(value: any) => {
                       const columnValue = typeof value === 'string' ? value : value[0] || ''
                       const columnInfo = filterableColumns.find((col: any) => col.key === columnValue)
-                      updateFilter(filter.id, { column: columnValue, type: columnInfo?.type || 'string', operator: 'contains', value: '' })
+                      updateFilter(filter.id, { column: columnValue, type: columnInfo?.type || 'string', operator: getOperators(columnInfo?.type)[0].value, value: '' })
                     }}
                     placeholder={t('Select column')}
                   />

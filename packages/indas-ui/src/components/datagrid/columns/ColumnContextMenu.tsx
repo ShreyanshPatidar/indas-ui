@@ -1,5 +1,6 @@
 'use client'
 
+import { cellDate } from '../utils/date-conditions'
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -111,7 +112,7 @@ export function ColumnContextMenu<TData>({
           avg = sum / values.length
         } else if (firstValue instanceof Date || (typeof firstValue === 'string' && !isNaN(Date.parse(firstValue)))) {
           dataType = 'date'
-          const dates = values.map(v => new Date(v)).filter(d => !isNaN(d.getTime()))
+          const dates = values.map(cellDate).filter((d): d is Date => d !== null)
           if (dates.length > 0) {
             min = new Date(Math.min(...dates.map(d => d.getTime())))
             max = new Date(Math.max(...dates.map(d => d.getTime())))

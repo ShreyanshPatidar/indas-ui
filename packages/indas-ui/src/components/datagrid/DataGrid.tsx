@@ -133,6 +133,7 @@ import { advancedSearch } from './search/advancedSearch'
 import { ExpandableRow, ExpansionToggleCell, ExpansionToggleHeader, ProcessBreakdown } from './rows/ExpandableRow'
 // Summary Row Component
 import { SummaryRow } from './rows/SummaryRow'
+import { cellDate, evaluateDateCondition } from './utils/date-conditions'
 // Filter Row Component
 import { FilterRow } from './rows/FilterRow'
 
@@ -156,6 +157,8 @@ const VALUELESS_OPERATORS = new Set([
 function conditionHasValue(v: any): boolean {
   if (v === '' || v === null || v === undefined) return false
   if (Array.isArray(v)) return v.length > 0
+  // A Date has no keys of its own, so the object check below would call it empty.
+  if (v instanceof Date) return !isNaN(v.getTime())
   if (typeof v === 'object') return Object.values(v).some(x => x !== '' && x !== null && x !== undefined)
   return true
 }
@@ -181,7 +184,8 @@ function looksLikeDate(value: any): boolean {
 }
 
 /** Evaluate one condition against a row's cell value. Mirrors the inline advancedFilterFn operators. */
-function evaluateCondition(cellValue: any, operator: string, value: any): boolean {
+function evaluateCondition(cellValue: any, operator: string, value: any, type?: string): boolean {
+  if (type === 'date') return evaluateDateCondition(cellValue, operator, value)
   const cellString = String(cellValue ?? '')
   const lc = (s: any) => String(s ?? '').toLowerCase()
   switch (operator) {
@@ -214,10 +218,10 @@ function evaluateConditions<TData>(row: TData, conditions: AdvancedCondition[]):
   const active = conditions.filter(c => c.column && (VALUELESS_OPERATORS.has(c.operator) || conditionHasValue(c.value)))
   if (active.length === 0) return true
 
-  let result = evaluateCondition((row as any)[active[0].column], active[0].operator, active[0].value)
+  let result = evaluateCondition((row as any)[active[0].column], active[0].operator, active[0].value, active[0].type)
   for (let i = 1; i < active.length; i++) {
     const c = active[i]
-    const matches = evaluateCondition((row as any)[c.column], c.operator, c.value)
+    const matches = evaluateCondition((row as any)[c.column], c.operator, c.value, c.type)
     result = c.connector === 'OR' ? (result || matches) : (result && matches)
   }
   return result
@@ -848,8 +852,8 @@ export function DataGrid<TData>({
     if (!dateString) return '-'
 
     try {
-      const date = new Date(dateString)
-      if (isNaN(date.getTime())) return dateString
+      const date = cellDate(dateString)
+      if (!date) return dateString
 
       const day = date.getDate()
       const month = date.toLocaleDateString('en-US', { month: 'short' })
@@ -1191,8 +1195,8 @@ export function DataGrid<TData>({
       // date (297ms after epoch → 01/01/1970), so feeding plain numbers here made every
       // numeric cell match any digit the user typed — filtering a number column did nothing.
       if (cellValue && looksLikeDate(cellValue)) {
-        const dateObj = new Date(cellValue)
-        if (!isNaN(dateObj.getTime())) {
+        const dateObj = cellDate(cellValue)
+        if (dateObj) {
           const day = dateObj.getDate()
           const month = dateObj.getMonth() // 0-indexed
           const year = dateObj.getFullYear()
