@@ -12,12 +12,16 @@
     --bg-selected: 239 246 255;               /* Selected/active states */
     --bg-overlay: 0 0 0;                      /* Modal overlays */
     --bg-grid-header: 245 249 252;            /* Very light grid header background */
+    --bg-muted: var(--bg-subtle);             /* Quiet fills: previews, progress tracks, chips */
+    --bg-default: var(--bg-surface);
+    --bg-surface-active: var(--bg-selected);
 
     /* Foregrounds */
     --fg-default: 17 24 39;                   /* Default text color */
     --fg-muted: 107 114 128;                  /* Secondary text */
     --fg-subtle: 156 163 175;                 /* Tertiary text, placeholders */
     --fg-inverse: 255 255 255;                /* Text on dark backgrounds */
+    --fg-disabled: var(--fg-subtle);
     --fg-accent: 0 51 102;                    /* Accent text (links, highlights) #003366 */
 
     /* Primary Color System (Main brand/accent) - Default #003366 */
@@ -28,6 +32,7 @@
     --color-primary-hover: 0 40 82;          /* Primary hover state - darker #003366 */
     --color-primary-subtle: 250 251 252;     /* Very light primary backgrounds (0.02 opacity equivalent) */
     --color-primary-muted: 102 153 204;      /* Muted primary */
+    --color-primary-dark: var(--color-primary-hover);
     --color-primary-foreground: 255 255 255; /* Text on primary backgrounds */
 
     /* Secondary Color System (Supporting actions) */
@@ -54,6 +59,7 @@
     --bd-default: 229 231 235;                /* Default border color */
     --bd-medium: 193 197 205;                 /* Medium borders (grid separators) */
     --bd-strong: 156 163 175;                 /* Stronger borders */
+    --bd-hover: var(--bd-strong);
     --bd-subtle: 243 244 246;                 /* Subtle borders */
     --bd-accent: 0 51 102;                    /* Accent borders (focus, active) #003366 */
 
@@ -72,6 +78,7 @@
     --color-error-hover: 185 34 33;
     --color-error-subtle: 254 226 226;
     --color-error-muted: 252 165 165;
+    --color-danger: var(--color-error);
 
     --color-info: 59 130 246;
     --color-info-hover: 37 99 235;

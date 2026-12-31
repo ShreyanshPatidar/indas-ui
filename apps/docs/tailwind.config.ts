@@ -1,6 +1,9 @@
 import type { Config } from 'tailwindcss'
+import preset from '../../packages/indas-ui/dist/tokens/tailwind-preset.cjs'
 
 const config: Config = {
+  // The colours come from the published preset, so the docs show what an app that installs it gets.
+  presets: [preset as Partial<Config>],
   content: [
     './app/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',
@@ -12,96 +15,6 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
-      },
-      colors: {
-        // ===== SEMANTIC COLOR SYSTEM =====
-        // Background tokens
-        'bg-app': 'rgb(var(--bg-app) / <alpha-value>)',
-        'bg-surface': 'rgb(var(--bg-surface) / <alpha-value>)',
-        'bg-header': 'rgb(var(--bg-header) / <alpha-value>)',
-        'bg-sidebar': 'rgb(var(--bg-sidebar) / <alpha-value>)',
-        'bg-subtle': 'rgb(var(--bg-subtle) / <alpha-value>)',
-        'bg-hover': 'rgb(var(--bg-hover) / <alpha-value>)',
-        'bg-selected': 'rgb(var(--bg-selected) / <alpha-value>)',
-        'bg-overlay': 'rgb(var(--bg-overlay) / <alpha-value>)',
-
-        // Foreground tokens
-        'fg-default': 'rgb(var(--fg-default) / <alpha-value>)',
-        'fg-muted': 'rgb(var(--fg-muted) / <alpha-value>)',
-        'fg-subtle': 'rgb(var(--fg-subtle) / <alpha-value>)',
-        'fg-inverse': 'rgb(var(--fg-inverse) / <alpha-value>)',
-        'fg-accent': 'rgb(var(--fg-accent) / <alpha-value>)',
-
-        // Primary color system
-        'primary': 'rgb(var(--color-primary) / <alpha-value>)',
-        'primary-hover': 'rgb(var(--color-primary-hover) / <alpha-value>)',
-        'primary-subtle': 'rgb(var(--color-primary-subtle) / <alpha-value>)',
-        'primary-muted': 'rgb(var(--color-primary-muted) / <alpha-value>)',
-        'primary-foreground': 'rgb(var(--color-primary-foreground) / <alpha-value>)',
-
-        // Secondary color system
-        'secondary': 'rgb(var(--color-secondary) / <alpha-value>)',
-        'secondary-hover': 'rgb(var(--color-secondary-hover) / <alpha-value>)',
-        'secondary-subtle': 'rgb(var(--color-secondary-subtle) / <alpha-value>)',
-        'secondary-muted': 'rgb(var(--color-secondary-muted) / <alpha-value>)',
-        'secondary-foreground': 'rgb(var(--color-secondary-foreground) / <alpha-value>)',
-
-        // Tertiary color system
-        'tertiary': 'rgb(var(--color-tertiary) / <alpha-value>)',
-        'tertiary-hover': 'rgb(var(--color-tertiary-hover) / <alpha-value>)',
-        'tertiary-subtle': 'rgb(var(--color-tertiary-subtle) / <alpha-value>)',
-        'tertiary-muted': 'rgb(var(--color-tertiary-muted) / <alpha-value>)',
-        'tertiary-foreground': 'rgb(var(--color-tertiary-foreground) / <alpha-value>)',
-
-        // Legacy accent colors (compatibility)
-        'accent': 'rgb(var(--color-accent) / <alpha-value>)',
-        'accent-hover': 'rgb(var(--color-accent-hover) / <alpha-value>)',
-        'accent-subtle': 'rgb(var(--color-accent-subtle) / <alpha-value>)',
-        'accent-muted': 'rgb(var(--color-accent-muted) / <alpha-value>)',
-
-        // Border tokens
-        'bd-default': 'rgb(var(--bd-default) / <alpha-value>)',
-        'bd-strong': 'rgb(var(--bd-strong) / <alpha-value>)',
-        'bd-subtle': 'rgb(var(--bd-subtle) / <alpha-value>)',
-        'bd-accent': 'rgb(var(--bd-accent) / <alpha-value>)',
-
-        // Status colors
-        'success': 'rgb(var(--color-success) / <alpha-value>)',
-        'success-hover': 'rgb(var(--color-success-hover) / <alpha-value>)',
-        'success-subtle': 'rgb(var(--color-success-subtle) / <alpha-value>)',
-        'success-muted': 'rgb(var(--color-success-muted) / <alpha-value>)',
-
-        'warning': 'rgb(var(--color-warning) / <alpha-value>)',
-        'warning-hover': 'rgb(var(--color-warning-hover) / <alpha-value>)',
-        'warning-subtle': 'rgb(var(--color-warning-subtle) / <alpha-value>)',
-        'warning-muted': 'rgb(var(--color-warning-muted) / <alpha-value>)',
-
-        'error': 'rgb(var(--color-error) / <alpha-value>)',
-        'error-hover': 'rgb(var(--color-error-hover) / <alpha-value>)',
-        'error-subtle': 'rgb(var(--color-error-subtle) / <alpha-value>)',
-        'error-muted': 'rgb(var(--color-error-muted) / <alpha-value>)',
-
-        // Icon colors
-        'icon': 'rgb(var(--color-icon) / <alpha-value>)',
-        'icon-hover': 'rgb(var(--color-icon-hover) / <alpha-value>)',
-        'icon-accent': 'rgb(var(--color-icon-accent) / <alpha-value>)',
-
-        // Shadcn/UI compatibility aliases (keeping for component library compatibility)
-        'shadcn-primary': 'rgb(var(--color-primary) / <alpha-value>)',
-        'shadcn-primary-foreground': 'rgb(var(--color-primary-foreground) / <alpha-value>)',
-        'shadcn-secondary': 'rgb(var(--color-secondary-subtle) / <alpha-value>)',
-        'shadcn-secondary-foreground': 'rgb(var(--color-secondary-foreground) / <alpha-value>)',
-        'muted': 'rgb(var(--bg-subtle) / <alpha-value>)',
-        'muted-foreground': 'rgb(var(--fg-muted) / <alpha-value>)',
-        'card': 'rgb(var(--bg-surface) / <alpha-value>)',
-        'card-foreground': 'rgb(var(--fg-default) / <alpha-value>)',
-        'border': 'rgb(var(--bd-default) / <alpha-value>)',
-        'input': 'rgb(var(--bg-surface) / <alpha-value>)',
-        'ring': 'rgb(var(--bd-accent) / <alpha-value>)',
-        'background': 'rgb(var(--bg-app) / <alpha-value>)',
-        'foreground': 'rgb(var(--fg-default) / <alpha-value>)',
-        'destructive': 'rgb(var(--color-error) / <alpha-value>)',
-        'destructive-foreground': 'rgb(var(--fg-inverse) / <alpha-value>)',
       },
       fontSize: {
         // Semantic font size tokens

@@ -62,16 +62,62 @@ writeFileSync(new URL('tokens.json', out), JSON.stringify(json, null, 2))
 // Tailwind preset: colour utilities read the CSS variables, so tokens.css (or a theme class) sets
 // the actual colours at run time, exactly as in the React components.
 const colorNames = Object.keys(light).filter((k) => isRgb(resolve(light, light[k])))
+
+// The short names the components themselves use (bg-primary, border-border, text-muted-foreground).
+// Without them an app that installs the package gets buttons with no fill and black borders.
+const shortNames = {
+  ...Object.fromEntries(
+    colorNames.filter((k) => /^color-(primary|secondary|tertiary|accent|success|warning|error|info|icon)(-|$)/.test(k)).map((k) => [k.slice('color-'.length), k]),
+  ),
+  'accent-foreground': 'color-primary-foreground',
+  background: 'bg-app',
+  foreground: 'fg-default',
+  card: 'bg-surface',
+  'card-foreground': 'fg-default',
+  popover: 'bg-surface',
+  'popover-foreground': 'fg-default',
+  muted: 'bg-subtle',
+  'muted-foreground': 'fg-muted',
+  destructive: 'color-error',
+  'destructive-foreground': 'color-primary-foreground',
+  border: 'bd-default',
+  input: 'bd-default',
+  ring: 'color-focus',
+}
+const unknown = Object.values(shortNames).filter((k) => !colorNames.includes(k))
+if (unknown.length) throw new Error(`Tailwind preset names tokens that tokens.css does not have: ${unknown.join(', ')}`)
+const colors = Object.fromEntries([...colorNames.map((k) => [k, k]), ...Object.entries(shortNames)])
+
 const preset = `/** Indas UI Tailwind preset. Load indas-ui/tokens.css as well: it holds the colours. */
 module.exports = {
   darkMode: 'class',
   theme: {
     extend: {
       colors: {
-${colorNames.map((k) => `        '${k}': 'rgb(var(--${k}) / <alpha-value>)',`).join('\n')}
+${Object.entries(colors).map(([name, token]) => `        '${name}': 'rgb(var(--${token}) / <alpha-value>)',`).join('\n')}
       },
+      borderColor: { DEFAULT: 'rgb(var(--bd-default) / <alpha-value>)' },
     },
   },
+  plugins: [
+    // Classes the components carry that are not Tailwind's own.
+    function ({ addComponents }) {
+      const focusRing = (token) => ({
+        '&:focus-visible': { outline: '2px solid rgb(var(--' + token + '))', outlineOffset: '2px' },
+      })
+      addComponents({
+        '.card-base': {
+          backgroundColor: 'rgb(var(--bg-surface))',
+          color: 'rgb(var(--fg-default))',
+          border: '1px solid rgb(var(--bd-default))',
+          borderRadius: 'var(--radius-lg)',
+          boxShadow: 'var(--shadow-sm)',
+        },
+        '.focus-ring': focusRing('color-focus'),
+        '.focus-ring-error': focusRing('color-error'),
+      })
+    },
+  ],
 }
 `
 writeFileSync(new URL('tailwind-preset.cjs', out), preset)
